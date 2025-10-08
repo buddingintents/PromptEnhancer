@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">Prompt Enhancer</string>
+
+    <string name="action_settings">Settings</string>
+
+    <!-- Navigation -->
+    <string name="navigation_drawer_open">Open navigation drawer</string>
+    <string name="navigation_drawer_close">Close navigation drawer</string>
+    <string name="nav_header_title">PromptGen</string>
+    <string name="nav_header_subtitle">AI-Powered Prompt Generator</string>
+    <string name="nav_header_desc">Navigation header</string>
+
+    <!-- Menu Items -->
+    <string name="menu_home">Home</string>
+    <string name="menu_history">History</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_privacy">Privacy Policy</string>
+    <string name="menu_about">About</string>
+
+    <!-- Home Fragment -->
+    <string name="enter_request">Enter your request:</string>
+    <string name="input_hint">Describe what you want to generate...</string>
+    <string name="generated_prompt">Generated Prompt:</string>
+    <string name="output_placeholder">Your refined prompt will appear here...</string>
+    <string name="btn_generate">Generate Prompt</string>
+    <string name="btn_copy">Copy</string>
+    <string name="btn_share">Share</string>
+    <string name="theme_label">Theme: %s</string>
+    <string name="provider_status">Provider: %s</string>
+
+    <!-- History Fragment -->
+    <string name="prompt_history">Prompt History</string>
+    <string name="btn_clear_all">Clear All</string>
+    <string name="empty_history">No prompt history yet.\nGenerate some prompts to see them here!</string>
+    <string name="btn_delete">Delete</string>
+
+    <!-- Settings Fragment -->
+    <string name="provider_settings">Provider Settings</string>
+    <string name="active_provider">Active Provider: %s</string>
+    <string name="configure_provider">Configure Provider</string>
+    <string name="provider_label">Provider:</string>
+    <string name="api_key_label">API Key:</string>
+    <string name="api_key_hint">Enter API key</string>
+    <string name="custom_endpoint_label">Custom Endpoint:</string>
+    <string name="endpoint_hint">API endpoint URL</string>
+    <string name="custom_model_label">Custom Model:</string>
+    <string name="model_hint">Model name</string>
+    <string name="configured_providers">Configured Providers</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_set_active">Set Active</string>
+    <string name="btn_delete_config">Delete</string>
+
+    <!-- About Fragment -->
+    <string name="version_info">Version %1$s (%2$s)</string>
+    <string name="developer_info">Developed by %s</string>
+    <string name="build_date">Built on: %s</string>
+    <string name="btn_github">GitHub</string>
+    <string name="btn_feedback">Feedback</string>
+    <string name="btn_rate_app">Rate App</string>
+
+    <!-- Messages -->
+    <string name="copied_to_clipboard">Copied to clipboard</string>
+    <string name="nothing_to_share">Nothing to share yet</string>
+    <string name="please_enter_text">Please enter some text</string>
+    <string name="api_key_required">API key is required for %s</string>
+    <string name="configuration_saved">Configuration saved for %s</string>
+    <string name="configuration_deleted">Configuration deleted</string>
+    <string name="provider_now_active">%s is now active</string>
+    <string name="delete_confirmation_title">Delete Configuration</string>
+    <string name="delete_confirmation_message">Delete saved configuration for %s?</string>
+    <string name="btn_delete_confirm">Delete</string>
+    <string name="btn_cancel">Cancel</string>
+
+    <!-- Error Messages -->
+    <string name="error_network">Network error. Check connection.</string>
+    <string name="error_api_key">Invalid API key. Check settings.</string>
+    <string name="error_rate_limit">Rate limit reached. Try again later.</string>
+    <string name="error_unknown">Unknown error occurred</string>
+    <string name="error_provider_loading">Provider: Error loading</string>
+
+    <!-- Share Intent -->
+    <string name="share_prompt_title">Share Prompt</string>
+    <string name="send_feedback_title">Send Feedback</string>
+
+    <!-- Provider Notes -->
+    <string name="provider_notes_default">Configure your API settings below</string>
+
+    <!-- Content Descriptions -->
+    <string name="active_provider_indicator">Active provider indicator</string>
+    <string name="app_logo">PromptGen app logo</string>
+</resources>
