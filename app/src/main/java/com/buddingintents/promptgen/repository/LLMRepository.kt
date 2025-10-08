@@ -1,66 +1,102 @@
 package com.buddingintents.promptgen.repository
 
 import android.content.Context
-import com.buddingintents.promptgen.data.ProviderConfigStorage
-import com.buddingintents.promptgen.data.providers.ApiResult
-import com.buddingintents.promptgen.data.providers.LLMProvider
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.buddingintents.promptgen.data.ProviderCredential
+import com.buddingintents.promptgen.data.providers.AIProvider
+import com.buddingintents.promptgen.data.providers.ProviderFactory
+import com.buddingintents.promptgen.models.LLMResponse
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import kotlinx.coroutines.flow.first
 
-/**
- * Repository for handling LLM API calls
- * Simplified version that delegates to the new provider architecture
- */
+private val Context.providerDataStore: DataStore<Preferences> by preferencesDataStore(name = "providers")
+
 class LLMRepository(private val context: Context) {
 
-    private val configStorage = ProviderConfigStorage(context)
+    private val gson = Gson()
+    private val credentialsKey = stringPreferencesKey("provider_credentials")
+    private val activeProviderKey = stringPreferencesKey("active_provider")
 
-    /**
-     * Generate refined prompt using the active provider
-     */
-    suspend fun generateRefinedPrompt(userInput: String, theme: String): ApiResult {
-        val activeProvider = configStorage.getActiveProvider()
-        val apiKey = configStorage.getApiKey(activeProvider.config.id)
+    suspend fun addProviderCredential(credential: ProviderCredential) {
+        context.providerDataStore.edit { preferences ->
+            val currentCredentials = getCredentialsList(preferences[credentialsKey])
+            val updatedCredentials = currentCredentials.filter { it.providerId != credential.providerId } + credential
+            preferences[credentialsKey] = gson.toJson(updatedCredentials)
+        }
+    }
 
-        if (activeProvider.config.requiresApiKey && apiKey.isBlank()) {
-            return ApiResult(
-                false,
-                errorMessage = "API key required for ${activeProvider.config.displayName}. Please configure in settings."
+    suspend fun getProviderCredentials(): List<ProviderCredential> {
+        return context.providerDataStore.data.first().let { preferences ->
+            getCredentialsList(preferences[credentialsKey])
+        }
+    }
+
+    suspend fun setActiveProvider(providerId: String) {
+        context.providerDataStore.edit { preferences ->
+            // Deactivate all providers
+            val currentCredentials = getCredentialsList(preferences[credentialsKey])
+            val updatedCredentials = currentCredentials.map {
+                it.copy(isActive = it.providerId == providerId)
+            }
+            preferences[credentialsKey] = gson.toJson(updatedCredentials)
+            preferences[activeProviderKey] = providerId
+        }
+    }
+
+    suspend fun getActiveProvider(): AIProvider {
+        val preferences = context.providerDataStore.data.first()
+        val credentials = getCredentialsList(preferences[credentialsKey])
+        val activeProviderId = preferences[activeProviderKey] ?: "openai"
+
+        val activeCredential = credentials.find { it.isActive && it.providerId == activeProviderId }
+            ?: credentials.find { it.providerId == activeProviderId }
+            ?: ProviderCredential(providerId = "openai")
+
+        return ProviderFactory.createProvider(activeCredential)
+            ?: throw IllegalStateException("Failed to create provider for ${activeCredential.providerId}")
+    }
+
+    suspend fun isProviderConfigured(): Boolean {
+        val credentials = getProviderCredentials()
+        return credentials.any { it.isActive && it.apiKey.isNotBlank() }
+    }
+
+    suspend fun generateRefinedPrompt(originalPrompt: String, theme: String): LLMResponse {
+        return try {
+            val provider = getActiveProvider()
+            provider.generateRefinedPrompt(originalPrompt, theme)
+        } catch (e: Exception) {
+            LLMResponse(
+                text = "",
+                isSuccessful = false,
+                errorMessage = "Failed to generate prompt: ${e.message}"
             )
         }
-
-        val fullPrompt = buildPrompt(userInput, theme)
-        return activeProvider.generateContent(fullPrompt, apiKey)
     }
 
-    /**
-     * Get the currently active provider
-     */
-    fun getActiveProvider(): LLMProvider {
-        return configStorage.getActiveProvider()
+    suspend fun deleteProvider(providerId: String) {
+        context.providerDataStore.edit { preferences ->
+            val currentCredentials = getCredentialsList(preferences[credentialsKey])
+            val updatedCredentials = currentCredentials.filter { it.providerId != providerId }
+            preferences[credentialsKey] = gson.toJson(updatedCredentials)
+        }
     }
 
-    /**
-     * Check if the current provider is properly configured
-     */
-    fun isProviderConfigured(): Boolean {
-        val activeProviderId = configStorage.getActiveProviderId()
-        return configStorage.isProviderConfigured(activeProviderId)
-    }
-
-    /**
-     * Get provider configuration storage for settings
-     */
-    fun getConfigStorage(): ProviderConfigStorage {
-        return configStorage
-    }
-
-    private fun buildPrompt(userInput: String, theme: String): String {
-        return buildString {
-            appendLine("Theme: $theme")
-            appendLine("User request: $userInput")
-            appendLine()
-            appendLine("Instructions: Create a concise, detailed prompt that the user can paste into an LLM.")
-            appendLine("DO NOT answer the user's request — output only the prompt text.")
-            appendLine("Make the prompt specific, actionable, and well-structured.")
+    private fun getCredentialsList(jsonString: String?): List<ProviderCredential> {
+        return if (jsonString.isNullOrBlank()) {
+            emptyList()
+        } else {
+            try {
+                val type = object : TypeToken<List<ProviderCredential>>() {}.type
+                gson.fromJson(jsonString, type) ?: emptyList()
+            } catch (e: Exception) {
+                emptyList()
+            }
         }
     }
 }

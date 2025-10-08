@@ -1,23 +1,25 @@
 package com.buddingintents.promptgen.utils
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
+
 object Utils {
 
-    /**
-     * Clean up the generated text to ensure it's a proper prompt
-     */
     fun ensurePromptOnly(text: String): String {
+        // Remove common AI response prefixes and clean up the text
         var cleaned = text.trim()
 
-        // Remove common AI response prefixes
+        // Remove common prefixes
         val prefixesToRemove = listOf(
-            "Here's a refined prompt:",
-            "Here's the refined prompt:",
+            "Here's an enhanced version:",
+            "Here's the enhanced prompt:",
+            "Enhanced prompt:",
             "Refined prompt:",
-            "Prompt:",
-            "Here's a better version:",
-            "Here's an improved prompt:",
-            "Here is the prompt:",
-            "Here is a refined prompt:"
+            "Here is the enhanced prompt:",
+            "Here's a more detailed version:",
+            "Here's an improved version:"
         )
 
         prefixesToRemove.forEach { prefix ->
@@ -28,76 +30,55 @@ object Utils {
 
         // Remove quotes if the entire text is wrapped in them
         if (cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
-            cleaned = cleaned.substring(1, cleaned.length - 1)
+            cleaned = cleaned.substring(1, cleaned.length - 1).trim()
         }
 
-        // Remove markdown formatting if present
-        cleaned = cleaned.replace("```
-
-            return cleaned.trim()
+        // Remove leading/trailing whitespace and ensure proper formatting
+        return cleaned.trim()
     }
 
-    /**
-     * Check if the generated text looks like a valid prompt
-     */
     fun isValidPrompt(text: String): Boolean {
-        val cleaned = text.trim().lowercase()
-
-        // Check for minimum length
-        if (cleaned.length < 10) return false
-
-        // Check for AI response indicators (signs it's answering rather than creating a prompt)
-        val responseIndicators = listOf(
-            "i cannot",
-            "i can't",
-            "as an ai",
-            "i'm sorry",
-            "i apologize",
-            "i don't have",
-            "i cannot provide",
-            "i'm not able to"
+        // Basic validation to check if the text looks like a prompt
+        val invalidPatterns = listOf(
+            "I cannot",
+            "I can't",
+            "I'm unable to",
+            "I'm not able to",
+            "I don't",
+            "As an AI",
+            "I apologize"
         )
 
-        if (responseIndicators.any { cleaned.contains(it) }) {
-            return false
-        }
-
-        // Check for prompt-like characteristics
-        val promptIndicators = listOf(
-            "write",
-            "create",
-            "generate",
-            "develop",
-            "design",
-            "explain",
-            "analyze",
-            "describe",
-            "provide",
-            "help me",
-            "please",
-            "act as"
-        )
-
-        return promptIndicators.any { cleaned.contains(it) }
+        val lowerText = text.lowercase()
+        return text.isNotBlank() &&
+                text.length > 10 &&
+                !invalidPatterns.any { lowerText.contains(it.lowercase()) }
     }
 
-    /**
-     * Format timestamp for display
-     */
-    fun formatTimestamp(timestamp: Long): String {
-        val date = java.util.Date(timestamp)
-        val formatter = java.text.SimpleDateFormat("MMM dd, yyyy HH:mm", java.util.Locale.getDefault())
-        return formatter.format(date)
+    fun copyToClipboard(context: Context, text: String, label: String = "Copied Text") {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clip = ClipData.newPlainText(label, text)
+        clipboard.setPrimaryClip(clip)
+        Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
     }
 
-    /**
-     * Truncate text for display
-     */
-    fun truncateText(text: String, maxLength: Int = 100): String {
-        return if (text.length <= maxLength) {
-            text
-        } else {
-            text.substring(0, maxLength) + "..."
+    fun formatTokenUsage(promptTokens: Int, completionTokens: Int, totalTokens: Int): String {
+        return "Tokens: $totalTokens total ($promptTokens + $completionTokens)"
+    }
+
+    fun isNetworkError(error: String): Boolean {
+        val networkKeywords = listOf("network", "connection", "timeout", "unreachable", "dns")
+        val lowerError = error.lowercase()
+        return networkKeywords.any { lowerError.contains(it) }
+    }
+
+    fun parseErrorMessage(httpCode: Int, message: String): String {
+        return when (httpCode) {
+            401 -> "Invalid API key. Please check your configuration."
+            403 -> "Access forbidden. Check your API key permissions."
+            429 -> "Rate limit exceeded. Please try again later."
+            500 -> "Server error. Please try again later."
+            else -> message
         }
     }
 }
