@@ -1,55 +1,36 @@
 package com.buddingintents.promptgen.data.providers
 
 import com.buddingintents.promptgen.data.ProviderCredential
+import com.buddingintents.promptgen.models.LLMResponse
 
-object ProviderFactory {
+abstract class AIProvider(
+    protected val credential: ProviderCredential
+) {
+    abstract val config: ProviderConfig
+    abstract val apiKey: String
 
-    private val providerConfigs = mapOf(
-        "openai" to ProviderConfig(
-            id = "openai",
-            displayName = "OpenAI",
-            baseUrl = "https://api.openai.com/v1",
-            defaultModel = "gpt-3.5-turbo",
-            supportedModels = listOf("gpt-3.5-turbo", "gpt-4", "gpt-4-turbo-preview"),
-            apiKeyRequired = true,
-            description = "OpenAI GPT models for text generation"
-        ),
-        "anthropic" to ProviderConfig(
-            id = "anthropic",
-            displayName = "Anthropic",
-            baseUrl = "https://api.anthropic.com/v1",
-            defaultModel = "claude-3-haiku-20240307",
-            supportedModels = listOf("claude-3-haiku-20240307", "claude-3-sonnet-20240229", "claude-3-opus-20240229"),
-            apiKeyRequired = true,
-            description = "Anthropic Claude models for text generation"
-        ),
-        "google" to ProviderConfig(
-            id = "google",
-            displayName = "Google AI",
-            baseUrl = "https://generativelanguage.googleapis.com/v1beta",
-            defaultModel = "gemini-pro",
-            supportedModels = listOf("gemini-pro", "gemini-pro-vision"),
-            apiKeyRequired = true,
-            description = "Google Gemini models for text generation"
-        )
-    )
+    abstract suspend fun generateText(
+        prompt: String,
+        model: String = config.defaultModel,
+        maxTokens: Int = 1000
+    ): LLMResponse
 
-    fun getProviderConfig(providerId: String): ProviderConfig? = providerConfigs[providerId]
+    abstract suspend fun generateRefinedPrompt(
+        originalPrompt: String,
+        theme: String = "general"
+    ): LLMResponse
 
-    fun getAllProviderConfigs(): List<ProviderConfig> = providerConfigs.values.toList()
+    abstract suspend fun validateApiKey(): Boolean
 
-    fun createProvider(credential: ProviderCredential): AIProvider? {
-        val config = getProviderConfig(credential.providerId) ?: return null
-
-        return when (credential.providerId) {
-            "openai" -> OpenAIProvider(config, credential.apiKey)
-            "anthropic" -> AnthropicProvider(config, credential.apiKey)
-            "google" -> GoogleProvider(config, credential.apiKey)
-            else -> null
-        }
+    open fun isConfigured(): Boolean {
+        return apiKey.isNotBlank()
     }
 
-    fun isValidProviderId(providerId: String): Boolean = providerConfigs.containsKey(providerId)
+    open fun getDisplayName(): String {
+        return config.displayName
+    }
 
-    fun getDefaultProvider(): ProviderConfig = providerConfigs["openai"]!!
+    open fun requiresApiKey(): Boolean {
+        return config.requiresApiKey
+    }
 }

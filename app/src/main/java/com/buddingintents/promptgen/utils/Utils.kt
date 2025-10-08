@@ -1,84 +1,89 @@
 package com.buddingintents.promptgen.utils
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.widget.Toast
-
 object Utils {
 
     fun ensurePromptOnly(text: String): String {
-        // Remove common AI response prefixes and clean up the text
         var cleaned = text.trim()
 
-        // Remove common prefixes
         val prefixesToRemove = listOf(
-            "Here's an enhanced version:",
-            "Here's the enhanced prompt:",
-            "Enhanced prompt:",
+            "Here's a refined version:",
+            "Here's the refined prompt:",
             "Refined prompt:",
-            "Here is the enhanced prompt:",
-            "Here's a more detailed version:",
-            "Here's an improved version:"
+            "Here is a refined version:",
+            "Here is the refined prompt:",
+            "Improved prompt:",
+            "Enhanced prompt:"
         )
 
-        prefixesToRemove.forEach { prefix ->
+        for (prefix in prefixesToRemove) {
             if (cleaned.startsWith(prefix, ignoreCase = true)) {
                 cleaned = cleaned.substring(prefix.length).trim()
+                break
             }
         }
 
-        // Remove quotes if the entire text is wrapped in them
-        if (cleaned.startsWith("\"") && cleaned.endsWith("\"")) {
-            cleaned = cleaned.substring(1, cleaned.length - 1).trim()
+        if ((cleaned.startsWith("\"") && cleaned.endsWith("\"")) ||
+            (cleaned.startsWith("'") && cleaned.endsWith("'"))) {
+            cleaned = cleaned.substring(1, cleaned.length - 1)
         }
 
-        // Remove leading/trailing whitespace and ensure proper formatting
         return cleaned.trim()
     }
 
     fun isValidPrompt(text: String): Boolean {
-        // Basic validation to check if the text looks like a prompt
-        val invalidPatterns = listOf(
-            "I cannot",
-            "I can't",
-            "I'm unable to",
-            "I'm not able to",
-            "I don't",
-            "As an AI",
-            "I apologize"
+        if (text.isBlank() || text.length < 10) return false
+
+        val inappropriateMarkers = listOf(
+            "I cannot", "I can't", "I'm not able to", "I'm unable to",
+            "I don't think", "I cannot provide", "I can't provide",
+            "Sorry, I cannot", "Sorry, I can't", "I'm not comfortable",
+            "This request", "I should not", "I shouldn't"
         )
 
-        val lowerText = text.lowercase()
-        return text.isNotBlank() &&
-                text.length > 10 &&
-                !invalidPatterns.any { lowerText.contains(it.lowercase()) }
+        return !inappropriateMarkers.any { text.contains(it, ignoreCase = true) }
     }
 
-    fun copyToClipboard(context: Context, text: String, label: String = "Copied Text") {
-        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText(label, text)
-        clipboard.setPrimaryClip(clip)
-        Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
-    }
+    fun getSystemPromptForTheme(theme: String): String {
+        return when (theme.lowercase()) {
+            "code" -> """
+                You are an expert coding prompt engineer. Refine the user's prompt to be more specific for code generation.
+                Focus on:
+                - Specific programming language
+                - Clear requirements and constraints
+                - Expected input/output format
+                - Error handling requirements
+                Return only the refined prompt, no explanations.
+            """.trimIndent()
 
-    fun formatTokenUsage(promptTokens: Int, completionTokens: Int, totalTokens: Int): String {
-        return "Tokens: $totalTokens total ($promptTokens + $completionTokens)"
-    }
+            "story" -> """
+                You are a creative writing prompt engineer. Refine the user's prompt for story generation.
+                Focus on:
+                - Character details and motivations
+                - Setting and atmosphere
+                - Plot structure and conflict
+                - Tone and style preferences
+                Return only the refined prompt, no explanations.
+            """.trimIndent()
 
-    fun isNetworkError(error: String): Boolean {
-        val networkKeywords = listOf("network", "connection", "timeout", "unreachable", "dns")
-        val lowerError = error.lowercase()
-        return networkKeywords.any { lowerError.contains(it) }
-    }
+            "marketing" -> """
+                You are a marketing prompt engineer. Refine the user's prompt for marketing content.
+                Focus on:
+                - Target audience demographics
+                - Brand voice and tone
+                - Key benefits and features
+                - Call-to-action requirements
+                Return only the refined prompt, no explanations.
+            """.trimIndent()
 
-    fun parseErrorMessage(httpCode: Int, message: String): String {
-        return when (httpCode) {
-            401 -> "Invalid API key. Please check your configuration."
-            403 -> "Access forbidden. Check your API key permissions."
-            429 -> "Rate limit exceeded. Please try again later."
-            500 -> "Server error. Please try again later."
-            else -> message
+            else -> """
+                You are a prompt engineering expert. Refine and enhance the user's prompt to be clearer, more specific, and more likely to produce high-quality results.
+                Focus on:
+                - Clarity and specificity
+                - Context and background information
+                - Expected format and structure
+                - Specific requirements and constraints
+                Return only the refined prompt, no explanations.
+            """.trimIndent()
         }
     }
 }

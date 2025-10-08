@@ -1,24 +1,25 @@
 package com.buddingintents.promptgen.data
 
-import android.os.Parcelable
-import kotlinx.parcelize.Parcelize
-
 @Parcelize
 data class ProviderCredential(
     val providerId: String,
     val apiKey: String = "",
-    val isActive: Boolean = false,
-    val displayName: String = "",
-    val createdAt: Long = System.currentTimeMillis(),
-    val lastUsed: Long = 0L
+    val customEndpoint: String? = null,  // ADD THIS
+    val customModel: String? = null,     // ADD THIS
+    val isActive: Boolean = false        // ADD THIS
 ) : Parcelable {
 
-    fun isConfigured(): Boolean = apiKey.isNotBlank()
+    // ADD THESE METHODS
+    fun getDisplayName(): String {
+        return when (providerId) {
+            "openai" -> "OpenAI"
+            "anthropic" -> "Anthropic"
+            "google" -> "Google Gemini"
+            else -> providerId.replaceFirstChar { it.uppercase() }
+        }
+    }
 
-    fun activate(): ProviderCredential = copy(isActive = true, lastUsed = System.currentTimeMillis())
-
-    fun deactivate(): ProviderCredential = copy(isActive = false)
-
-    fun updateApiKey(newApiKey: String): ProviderCredential =
-        copy(apiKey = newApiKey, lastUsed = System.currentTimeMillis())
+    fun isConfigured(): Boolean {
+        return apiKey.isNotBlank()
+    }
 }
